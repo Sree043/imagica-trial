@@ -241,6 +241,7 @@ body.is-locked { padding-bottom: 0; background: var(--ink); }
   width: 100%; min-height: 52px; padding: 0 18px; text-align: center; letter-spacing: 3px; font-size: 18px;
   border-radius: 14px; border: 1px solid rgba(201,161,90,.45); background: rgba(255,255,255,.06); color: #fff;
 }
+.login-user { letter-spacing: 0.5px; margin-bottom: 10px; }
 .login-input::placeholder { color: rgba(255,255,255,.4); letter-spacing: 1px; }
 .login-input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
 .login-remember { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0; font-size: 13px; color: rgba(255,255,255,.7); }

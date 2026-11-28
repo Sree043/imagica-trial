@@ -32,10 +32,10 @@ Upload your best wedding photos to the `assets/photos` folder of the repository 
 
 ## Team login
 
-The quote builder opens with a **team passcode** screen (proposal links for couples never need it).
-To change the passcode, run `python3 tools/set-passcode.py` in this folder and upload the updated `js/config.js`.
-Only a salted hash is stored, never the passcode itself. Because the site is public, treat this as a lock screen
-that keeps outsiders out, not bank-level security. A longer passcode is harder to guess.
+The quote builder opens with a **username + password** sign-in (proposal links and the client quote page never need it).
+To add a team member, change a password or remove someone, run `python3 tools/manage-users.py` in this folder
+and publish the updated `js/config.js`. Only salted hashes are stored, never the passwords themselves.
+Because the site is public, use strong passwords (8+ characters); this keeps outsiders out, but it isn't bank-level security.
 
 ## Good to know
 

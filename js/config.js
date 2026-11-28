@@ -1,6 +1,6 @@
-// TEAM PASSCODE — set it with:  python3 tools/set-passcode.py   (don't edit this line by hand)
-// Only a salted PBKDF2 hash is stored here, never the passcode itself.
-window.IMAGICA_AUTH = {"salt": "ac2ebe55859b2f2441a389cc4ccbb591", "iterations": 210000, "hash": "f35eb9bf31184e76675452b39c6f9d8cc1ab7de761e642058cf9f934d933af55"};
+// TEAM ACCOUNTS — manage with:  python3 tools/manage-users.py   (don't edit this line by hand)
+// Each entry is a username and a salted PBKDF2 hash of the password, never the password itself.
+window.IMAGICA_USERS = [{"user": "imagicawedding", "salt": "9596e172ad21e6bd950d0b6508fa26ca", "iterations": 210000, "hash": "9a49fb4b30090e25abfb4ebba050ea0129f82966f2d08fe15285ee30500827b1"}];
 
 // Default business details and price list.
 // The team can change all of this inside the app (Settings / Price List);

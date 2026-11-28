@@ -25,9 +25,11 @@ function loadData() {
   return { quotes: [], catalog: IQ.clone(DEF.catalog), settings: IQ.clone(DEF.settings) };
 }
 
-// ---------- Team passcode (lock screen) ----------
-const AUTH = window.IMAGICA_AUTH || {};
-const SESSION_KEY = "imagica-session";
+// ---------- Team login (username + password) ----------
+// IMAGICA_USERS in config.js holds each member's username and a salted PBKDF2 hash of their
+// password (never the password itself). Manage it with: python3 tools/manage-users.py
+const USERS = Array.isArray(window.IMAGICA_USERS) ? window.IMAGICA_USERS : [];
+const SESSION_KEY = "imagica-user-session";
 const RETURN_KEY = "imagica-return";
 const TOKEN_KEY = "imagica-github-token";      // kept on this device only, never in backups
 // The GitHub repo that hosts this site: worked out from a github.io address, or set IMAGICA_REPO in config.js.
@@ -47,25 +49,27 @@ const toBase64 = (text) => {
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return btoa(bin);
 };
-const passcodeEnabled = () => !!(AUTH.hash && AUTH.salt);
+const normUser = (name) => String(name || "").trim().toLowerCase();
+const findUser = (name) => USERS.find((u) => normUser(u.user) === normUser(name));
 
-async function derivePasscode(passcode) {
+async function derivePassword(password, user) {
   const bytes = (hex) => new Uint8Array(hex.match(/../g).map((h) => parseInt(h, 16)));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(passcode.trim()), "PBKDF2", false, ["deriveBits"]);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: bytes(AUTH.salt), iterations: AUTH.iterations || 210000, hash: "SHA-256" }, key, 256);
+    { name: "PBKDF2", salt: bytes(user.salt), iterations: user.iterations || 210000, hash: "SHA-256" }, key, 256);
   return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function hasValidSession() {
-  if (!passcodeEnabled()) return true;
+// Returns the signed-in username, or "" if nobody is signed in on this device.
+function sessionUser() {
   for (const store of [localStorage, sessionStorage]) {
     try {
       const s = JSON.parse(store.getItem(SESSION_KEY) || "null");
-      if (s && s.hash === AUTH.hash && (!s.expires || s.expires > Date.now())) return true;
+      const u = s && findUser(s.user);
+      if (u && s.hash === u.hash && (!s.expires || s.expires > Date.now())) return u.name || u.user;
     } catch (e) { /* ignore */ }
   }
-  return false;
+  return "";
 }
 
 document.addEventListener("alpine:init", () => {
@@ -89,12 +93,14 @@ document.addEventListener("alpine:init", () => {
     toastTimer: null,
 
     // lock screen
-    locked: !hasValidSession(),
+    currentUser: sessionUser(),
+    locked: !sessionUser(),
+    userInput: (() => { try { return localStorage.getItem("imagica-last-user") || ""; } catch { return ""; } })(),
     passInput: "",
+    noAccounts: USERS.length === 0,
     loginError: "",
     remember: true,
     checking: false,
-    passcodeEnabled: passcodeEnabled(),
 
     // constants for templates
     SIDES: IQ.SIDES,
@@ -216,19 +222,23 @@ document.addEventListener("alpine:init", () => {
     },
 
     async login() {
-      if (!this.passInput || this.checking) return;
+      if (!this.userInput.trim() || !this.passInput || this.checking) return;
       this.checking = true;
       this.loginError = "";
       try {
-        const hash = await derivePasscode(this.passInput);
-        if (hash === AUTH.hash) {
-          const session = JSON.stringify({ hash, expires: Date.now() + 30 * 24 * 3600 * 1000 });
+        const user = findUser(this.userInput);
+        // Always do the slow hash, so a wrong username takes as long as a wrong password.
+        const hash = await derivePassword(this.passInput, user || { salt: "00".repeat(16) });
+        if (user && hash === user.hash) {
+          const session = JSON.stringify({ user: user.user, hash, expires: Date.now() + 30 * 24 * 3600 * 1000 });
           (this.remember ? localStorage : sessionStorage).setItem(SESSION_KEY, session);
+          try { localStorage.setItem("imagica-last-user", user.user); } catch (e) { /* ignore */ }
+          this.currentUser = user.name || user.user;
           this.locked = false;
           this.passInput = "";
         } else {
           await new Promise((r) => setTimeout(r, 600));
-          this.loginError = "That passcode isn't right. Please try again.";
+          this.loginError = "That username or password isn't right. Please try again.";
           this.passInput = "";
         }
       } catch (e) {
@@ -240,6 +250,7 @@ document.addEventListener("alpine:init", () => {
     lockApp() {
       localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(SESSION_KEY);
+      this.currentUser = "";
       this.editingId = null;
       this.tab = "quotes";
       this.locked = true;
