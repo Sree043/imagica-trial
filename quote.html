@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Build Your Quote · Imagica Weddings</title>
+  <meta name="description" content="Plan your wedding coverage with Imagica Weddings and see your estimate instantly.">
+  <meta name="theme-color" content="#1a1717">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css?v=5">
+  <link rel="stylesheet" href="css/client.css?v=5">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/shared.js?v=5"></script>
+  <script src="js/client.js?v=5"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
+</head>
+<body x-data="clientQuote" x-cloak class="client">
+
+  <header class="c-hero">
+    <img src="assets/logo-gold.png" alt="Imagica Weddings" class="c-logo">
+    <template x-if="step === 'build'">
+      <div>
+        <p class="c-eyebrow">Plan your coverage</p>
+        <h1>Build your wedding quote</h1>
+        <p class="c-lead">Add your events, choose your team and keepsakes, and see your estimate instantly. No sign-up needed.</p>
+      </div>
+    </template>
+    <template x-if="step === 'done'">
+      <div>
+        <p class="c-eyebrow">Your quote is ready</p>
+        <h1 x-text="firstName ? 'Thank you, ' + firstName + '!' : 'Thank you!'"></h1>
+        <p class="c-lead">Send it to us on WhatsApp and our team will confirm availability for your dates.</p>
+      </div>
+    </template>
+  </header>
+
+  <main class="wrap c-wrap" x-show="ready">
+    <template x-if="q && step === 'build'">
+      <div>
+        <!-- About you -->
+        <div class="panel">
+          <h3><span class="c-num">1</span> About you</h3>
+          <label class="field"><span>Your names</span>
+            <input type="text" placeholder="e.g. Anjali &amp; Rahul" autocomplete="name" x-model="q.clientName" @input="delete errors.name"></label>
+          <p class="error-text" x-show="errors.name" x-text="errors.name"></p>
+          <div class="row2">
+            <label class="field"><span>WhatsApp number</span>
+              <input type="tel" inputmode="tel" placeholder="98765 43210" autocomplete="tel" x-model="q.phone" @input="delete errors.phone"></label>
+            <label class="field"><span>Wedding type</span>
+              <select x-model="q.weddingType">
+                <template x-for="w in WEDDING_TYPES" :key="w"><option :value="w" x-text="w" :selected="w === q.weddingType"></option></template>
+              </select></label>
+          </div>
+          <p class="error-text" x-show="errors.phone" x-text="errors.phone"></p>
+        </div>
+
+        <!-- Events -->
+        <div class="panel">
+          <h3><span class="c-num">2</span> Your events</h3>
+          <p class="hint">Add each function you'd like us to cover. We suggest a team for each one, and you can change it.
+            <strong>Both sides</strong> means separate teams for the bride's and groom's families.</p>
+
+          <template x-for="ev in q.events" :key="ev.id">
+            <div class="event" :class="{ open: ev.open }">
+              <button type="button" class="event-head" @click="ev.open = !ev.open">
+                <div class="event-head-main">
+                  <div class="event-name" x-text="ev.name"></div>
+                  <div class="muted small" x-text="[shortDay(ev.date), ev.side, ev.venue].filter(Boolean).join(' · ')"></div>
+                  <div class="crew small" :class="{ warn: !ev.items.length }" x-text="crewSummary(ev)"></div>
+                </div>
+                <span class="chev" x-text="ev.open ? '▴' : '▾'"></span>
+              </button>
+              <div class="event-body" x-show="ev.open">
+                <div class="row2">
+                  <label class="field"><span>Date (if fixed)</span><input type="date" x-model="ev.date"></label>
+                  <label class="field"><span>Venue / place</span><input type="text" placeholder="e.g. Guruvayur" x-model="ev.venue"></label>
+                </div>
+                <div class="field"><span>Coverage for</span>
+                  <div class="seg">
+                    <template x-for="side in SIDES" :key="side">
+                      <button type="button" :class="{ on: ev.side === side }" @click="changeSide(ev, side)" x-text="side"></button>
+                    </template>
+                  </div>
+                </div>
+                <div class="sub-head">Your team for this event</div>
+                <template x-for="s in services('coverage')" :key="s.id">
+                  <div class="counter" :class="{ on: qty(ev.items, s) > 0 }">
+                    <div class="counter-info">
+                      <div class="counter-name" x-text="s.name"></div>
+                      <div class="muted small" x-show="s.detail" x-text="s.detail"></div>
+                    </div>
+                    <div class="stepper">
+                      <button type="button" @click="setQty(ev.items, s, qty(ev.items, s) - 1)" :disabled="!qty(ev.items, s)" aria-label="One less">−</button>
+                      <span x-text="qty(ev.items, s)"></span>
+                      <button type="button" @click="setQty(ev.items, s, qty(ev.items, s) + 1)" aria-label="One more">+</button>
+                    </div>
+                  </div>
+                </template>
+                <div class="event-tools">
+                  <button type="button" class="link-btn danger" @click="removeEvent(ev)">Remove event</button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="chips">
+            <template x-for="n in EVENT_NAMES" :key="n">
+              <button type="button" class="chip" @click="addEvent(n)">+ <span x-text="n"></span></button>
+            </template>
+          </div>
+          <p class="error-text" x-show="errors.events" x-text="errors.events"></p>
+        </div>
+
+        <!-- Deliverables -->
+        <div class="panel">
+          <h3><span class="c-num">3</span> What you'll receive</h3>
+          <p class="hint">Our standard package is already selected. Add or remove anything you like.</p>
+          <template x-for="s in services('deliverable')" :key="s.id">
+            <div class="counter" :class="{ on: qty(q.extras, s) > 0 }">
+              <div class="counter-info">
+                <div class="counter-name" x-text="s.name"></div>
+                <div class="muted small" x-show="s.detail" x-text="s.detail"></div>
+              </div>
+              <div class="stepper">
+                <button type="button" @click="setQty(q.extras, s, qty(q.extras, s) - 1)" :disabled="!qty(q.extras, s)" aria-label="One less">−</button>
+                <span x-text="qty(q.extras, s)"></span>
+                <button type="button" @click="setQty(q.extras, s, qty(q.extras, s) + 1)" aria-label="One more">+</button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Add-ons -->
+        <div class="panel" x-show="services('addon').length">
+          <h3><span class="c-num">4</span> Make it extra special</h3>
+          <template x-for="s in services('addon')" :key="s.id">
+            <div class="counter" :class="{ on: qty(q.extras, s) > 0 }">
+              <div class="counter-info">
+                <div class="counter-name" x-text="s.name"></div>
+                <div class="muted small" x-show="s.detail" x-text="s.detail"></div>
+              </div>
+              <div class="stepper">
+                <button type="button" @click="setQty(q.extras, s, qty(q.extras, s) - 1)" :disabled="!qty(q.extras, s)" aria-label="One less">−</button>
+                <span x-text="qty(q.extras, s)"></span>
+                <button type="button" @click="setQty(q.extras, s, qty(q.extras, s) + 1)" aria-label="One more">+</button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="panel">
+          <h3>Anything else?</h3>
+          <textarea rows="3" placeholder="Rituals, timings, special requests… (optional)" x-model="q.notes"></textarea>
+        </div>
+
+        <p class="c-fine">This is an estimate based on our current rates. Our team will confirm your final quote on WhatsApp.</p>
+      </div>
+    </template>
+
+    <!-- Done -->
+    <template x-if="q && step === 'done'">
+      <div>
+        <div class="panel c-done">
+          <div class="c-done-label">Your estimated total</div>
+          <div class="c-done-total" x-text="inr(total)"></div>
+          <div class="muted small" x-text="q.events.length + (q.events.length === 1 ? ' event' : ' events') + ' · quote ' + q.number"></div>
+          <button type="button" class="btn whatsapp c-big" @click="sendWhatsApp()">Send to Imagica on WhatsApp</button>
+          <a class="btn c-big" :href="proposalLink(true)">View my proposal</a>
+          <p class="hint">Your proposal can be saved as a PDF too.</p>
+        </div>
+        <div class="c-done-links">
+          <button type="button" class="link-btn" @click="step = 'build'; window.scrollTo(0, 0)">‹ Edit my quote</button>
+          <button type="button" class="link-btn danger" @click="startOver()">Start over</button>
+        </div>
+      </div>
+    </template>
+
+    <footer class="c-foot">
+      <a :href="'tel:' + (settings.phone1 || '').replace(/\s/g, '')" x-text="settings.phone1"></a>
+      <span>·</span>
+      <a :href="'https://' + settings.website" x-text="settings.website"></a>
+      <div class="c-team"><a href="index.html">Team login</a></div>
+    </footer>
+  </main>
+
+  <div class="action-bar" x-show="ready && step === 'build'">
+    <div>
+      <div class="muted small">Estimated total</div>
+      <div class="action-total" x-text="inr(total)"></div>
+    </div>
+    <button type="button" class="btn primary" @click="finish()">Get my quote ›</button>
+  </div>
+</body>
+</html>

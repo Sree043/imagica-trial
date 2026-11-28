@@ -200,6 +200,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
 .service-head .counter-name { color: var(--ink); }
 .service-body { padding: 4px 0 14px; }
 
+/* ---------- Website rates ---------- */
+.publish { border-color: var(--gold); }
+.publish.pending { background: #fffaf0; }
+.warn-text { color: #b45309; }
+.token-help ol { padding-left: 20px; }
+.token-help li { margin-bottom: 6px; }
+.btn:disabled { opacity: .6; cursor: default; }
+a.btn { text-decoration: none; }
+
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;

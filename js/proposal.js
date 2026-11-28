@@ -256,10 +256,13 @@
     </section>`;
   }
 
-  // Shown only when the team opens Preview from the builder (?preview=1), never to couples.
+  // Back button: for the team's Preview (?preview=1) and for couples who built their own quote (?from=client).
+  // Proposal links sent on WhatsApp have neither, so they never show it.
   function backBar() {
-    if (!new URLSearchParams(location.search).has("preview")) return "";
-    return `<a class="back-btn" href="index.html">${icon("back", "ico tiny")} Back to quote</a>`;
+    const params = new URLSearchParams(location.search);
+    if (params.has("preview")) return `<a class="back-btn" href="index.html">${icon("back", "ico tiny")} Back to quote</a>`;
+    if (params.get("from") === "client") return `<a class="back-btn" href="quote.html">${icon("back", "ico tiny")} Edit my quote</a>`;
+    return "";
   }
 
   function dock(q, s) {

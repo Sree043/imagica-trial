@@ -109,7 +109,40 @@ const IQ = (() => {
   const decode = (str) => unpack(JSON.parse(LZString.decompressFromEncodedURIComponent(str)));
   const proposalURL = (q, s) => new URL("proposal.html", location.href).href.split("#")[0] + "#p=" + encode(q, s);
 
+  // ---- Published rates (rates.json in the repo) ----
+  // The team publishes the price list + business details from the builder; the client
+  // quote page and every team device read them from here.
+  const PUBLIC_SETTINGS = ["name", "tagline", "phone1", "phone2", "instagram", "website", "gstRate", "advancePercent",
+    "validityDays", "contactPerson", "welcomeMessage", "terms", "stats", "coverPhoto", "galleryPhotos"];
+
+  async function loadPublished() {
+    try {
+      const res = await fetch("rates.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return null;
+      const d = await res.json();
+      return d && Array.isArray(d.catalog) && d.catalog.length ? d : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function publicSettings(s) {
+    const out = {};
+    for (const k of PUBLIC_SETTINGS) if (s[k] !== undefined) out[k] = s[k];
+    return out;
+  }
+
+  // Build a fresh item from a price-list service.
+  const itemFrom = (service, quantity) => ({
+    id: uid(), serviceID: service.id, name: service.name, detail: service.detail || "",
+    unitPrice: Number(service.price) || 0, quantity,
+  });
+  const standardItems = (catalog, category, multiplier = 1) => catalog
+    .filter((s) => s.category === category && Number(s.standardQty) > 0)
+    .map((s) => itemFrom(s, Number(s.standardQty) * multiplier));
+
   return {
+    PUBLIC_SETTINGS, loadPublished, publicSettings, itemFrom, standardItems,
     inr, SIDES, CATEGORIES, EVENT_NAMES, WEDDING_TYPES, uid, clone, itemTotal, sum, totals,
     parseDay, shortDay, longDay, toDayString, addDays, validUntil, waDigits, waLink, esc,
     pack, unpack, encode, decode, proposalURL,

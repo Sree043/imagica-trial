@@ -29,6 +29,21 @@ function loadData() {
 const AUTH = window.IMAGICA_AUTH || {};
 const SESSION_KEY = "imagica-session";
 const RETURN_KEY = "imagica-return";
+const TOKEN_KEY = "imagica-github-token";      // kept on this device only, never in backups
+// The GitHub repo that hosts this site: worked out from a github.io address, or set IMAGICA_REPO in config.js.
+const REPO = window.IMAGICA_REPO || (() => {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const repo = location.pathname.split("/").filter(Boolean)[0];
+  return m && repo && !repo.includes(".") ? `${m[1]}/${repo}` : "Sree043/imagica-quotes";
+})();
+
+// Unicode-safe base64 for the GitHub contents API.
+const toBase64 = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+};
 const passcodeEnabled = () => !!(AUTH.hash && AUTH.salt);
 
 async function derivePasscode(passcode) {
@@ -61,6 +76,12 @@ document.addEventListener("alpine:init", () => {
     editingService: null,
     newEventName: "Wedding",
     galleryText: "",
+    // website (published) rates
+    published: null,          // what's currently on the website
+    publishing: false,
+    githubToken: (() => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } })(),
+    showTokenHelp: false,
+    repoName: REPO.split("/")[1],
     toastText: "",
     toastTimer: null,
 
@@ -93,6 +114,101 @@ document.addEventListener("alpine:init", () => {
       if (back) {
         sessionStorage.removeItem(RETURN_KEY);
         if (this.quotes.some((q) => q.id === back)) this.editingId = back;
+      }
+      this.syncPublished();
+    },
+
+    // ---------- Website rates ----------
+
+    // Load the rates published on the website, unless this device has unpublished edits.
+    async syncPublished() {
+      const pub = await IQ.loadPublished();
+      this.published = pub;
+      if (!pub) return;
+      // First sync on a device that already had its own price list: never overwrite it silently.
+      if (!this.settings.ratesSyncedAt && localStorage.getItem(STORAGE_KEY) &&
+          JSON.stringify(this.catalog) !== JSON.stringify(IQ.clone(DEF.catalog)) &&
+          JSON.stringify(this.catalog) !== JSON.stringify(pub.catalog)) {
+        this.settings.ratesDirty = true;
+        this.persist();
+      }
+      const newer = (pub.updatedAt || 0) > (this.settings.ratesSyncedAt || 0);
+      if (newer && !this.settings.ratesDirty) {
+        this.applyPublished(pub);
+        if (this.settings.ratesSyncedAt) this.toast("Latest rates loaded from the website");
+        this.settings.ratesSyncedAt = pub.updatedAt;
+        this.persist();
+      }
+    },
+
+    applyPublished(pub) {
+      this.catalog = IQ.clone(pub.catalog);
+      Object.assign(this.settings, IQ.clone(pub.settings || {}));
+      this.galleryText = (this.settings.galleryPhotos || []).join("\n");
+    },
+
+    get websiteBehind() {
+      return !!(this.published && (this.published.updatedAt || 0) > (this.settings.ratesSyncedAt || 0));
+    },
+
+    loadWebsiteRates() {
+      if (!this.published) return;
+      if (!confirm("Replace the price list and business details on this device with the ones on the website? Your quotes are not affected.")) return;
+      this.applyPublished(this.published);
+      this.settings.ratesSyncedAt = this.published.updatedAt;
+      this.settings.ratesDirty = false;
+      this.persist();
+      this.toast("Website rates loaded");
+    },
+
+    markRatesDirty() {
+      if (!this.settings.ratesDirty) this.settings.ratesDirty = true;
+    },
+
+    saveToken() {
+      try { localStorage.setItem(TOKEN_KEY, this.githubToken.trim()); } catch (e) { /* ignore */ }
+    },
+
+    forgetToken() {
+      this.githubToken = "";
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+      this.toast("Access key removed from this device");
+    },
+
+    async publishRates() {
+      const token = this.githubToken.trim();
+      if (!token) { this.showTokenHelp = true; return; }
+      if (!confirm("Publish this price list and business details to the website? New client quotes and every team device will use them.")) return;
+      this.publishing = true;
+      const api = `https://api.github.com/repos/${REPO}/contents/rates.json`;
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      try {
+        let sha;
+        const cur = await fetch(api + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+        if (cur.ok) sha = (await cur.json()).sha;
+        else if (cur.status !== 404) throw new Error(cur.status);
+        const updatedAt = Date.now();
+        const body = { updatedAt, catalog: this.catalog, settings: IQ.publicSettings(this.settings) };
+        const res = await fetch(api, {
+          method: "PUT", headers,
+          body: JSON.stringify({
+            message: "Update rates from the quote builder", branch: "main", sha,
+            content: toBase64(JSON.stringify(body, null, 2) + "\n"),
+          }),
+        });
+        if (!res.ok) throw new Error(res.status);
+        this.published = body;
+        this.settings.ratesSyncedAt = updatedAt;
+        this.settings.ratesDirty = false;
+        this.persist();
+        this.toast("Published! Live on the website in about a minute");
+      } catch (e) {
+        const code = String(e.message);
+        alert(code === "401" || code === "403" || code === "404"
+          ? `GitHub didn't accept the access key. Check that it's correct, not expired, and has 'Contents: Read and write' for the ${REPO} repository.`
+          : "Couldn't publish right now. Check your internet connection and try again.");
+      } finally {
+        this.publishing = false;
       }
     },
 
@@ -229,10 +345,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     itemFrom(service, quantity) {
-      return {
-        id: IQ.uid(), serviceID: service.id, name: service.name, detail: service.detail || "",
-        unitPrice: Number(service.price) || 0, quantity,
-      };
+      return IQ.itemFrom(service, quantity);
     },
 
     findItem(items, serviceID) {
@@ -269,9 +382,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     standardItems(category, multiplier = 1) {
-      return this.catalog
-        .filter((s) => s.category === category && Number(s.standardQty) > 0)
-        .map((s) => this.itemFrom(s, Number(s.standardQty) * multiplier));
+      return IQ.standardItems(this.catalog, category, multiplier);
     },
 
     customItems(items, categories) {
@@ -416,18 +527,21 @@ document.addEventListener("alpine:init", () => {
       const s = { id: IQ.uid(), category, name: "New service", price: 0, standardQty: 0, detail: "" };
       this.catalog.push(s);
       this.editingService = s.id;
+      this.markRatesDirty();
       this.persist();
     },
 
     deleteService(s) {
       if (!confirm(`Delete "${s.name}" from the price list? Existing quotes keep it.`)) return;
       this.catalog = this.catalog.filter((x) => x.id !== s.id);
+      this.markRatesDirty();
       this.persist();
     },
 
     resetCatalog() {
       if (!confirm("Replace your price list with the sample prices? Saved quotes are not affected.")) return;
       this.catalog = IQ.clone(DEF.catalog);
+      this.markRatesDirty();
       this.persist();
       this.toast("Price list reset");
     },

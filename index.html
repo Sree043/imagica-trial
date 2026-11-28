@@ -15,11 +15,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=4">
+  <link rel="stylesheet" href="css/app.css?v=5">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
-  <script src="js/config.js?v=4"></script>
-  <script src="js/shared.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/shared.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
 </head>
 <body x-data="quoteApp" x-cloak :class="{ 'is-locked': locked }">
@@ -325,7 +325,32 @@
     </template>
 
     <!-- ===== Price list ===== -->
-    <section x-show="!editingId && tab === 'prices'" @input.debounce.300ms="persist()" @change="persist()">
+    <section x-show="!editingId && tab === 'prices'" @input.debounce.300ms="markRatesDirty(); persist()" @change="markRatesDirty(); persist()">
+      <div class="panel publish" :class="{ pending: settings.ratesDirty }">
+        <h3>Website rates</h3>
+        <p class="hint" x-show="!settings.ratesDirty">✓ This price list matches the website. Clients building their own quote see these rates.</p>
+        <p class="hint" x-show="settings.ratesDirty"><strong>You have changes that aren't on the website yet.</strong> Clients still see the last published rates until you publish.</p>
+        <p class="hint warn-text" x-show="websiteBehind && settings.ratesDirty">Someone published newer rates from another device.
+          <button type="button" class="link-btn" @click="loadWebsiteRates()">Load the website rates instead</button></p>
+        <div class="share-row">
+          <button type="button" class="btn primary" @click="publishRates()" :disabled="publishing"
+                  x-text="publishing ? 'Publishing…' : 'Publish to website'"></button>
+          <a class="btn" href="quote.html" target="_blank" rel="noopener">Open client page ↗</a>
+        </div>
+        <button type="button" class="link-btn" @click="showTokenHelp = !showTokenHelp"
+                x-text="githubToken ? 'GitHub access key saved on this device ▾' : 'Set up publishing (one time) ▾'"></button>
+        <div x-show="showTokenHelp" class="token-help">
+          <p class="hint">Publishing saves your rates to GitHub, which hosts the website. Each team device needs a GitHub access key once:</p>
+          <ol class="hint">
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a> (signed in as the account that owns the site).</li>
+            <li>Name it "Imagica rates", set an expiry, and under <em>Repository access</em> choose <em>Only select repositories → <span x-text="repoName"></span></em>.</li>
+            <li>Under <em>Permissions → Contents</em>, choose <em>Read and write</em>. Generate it and paste it below.</li>
+          </ol>
+          <label class="field"><span>GitHub access key</span>
+            <input type="password" autocomplete="off" placeholder="github_pat_…" x-model="githubToken" @change.stop="saveToken()" @input.stop></label>
+          <button type="button" class="link-btn danger" x-show="githubToken" @click="forgetToken()">Remove key from this device</button>
+        </div>
+      </div>
       <p class="hint">These start as <strong>sample prices</strong> — set your real rates. New quotes use these prices; you can still change a price inside any quote. "Standard" decides what new events and quotes start with.</p>
       <template x-for="cat in CATEGORIES" :key="cat.key">
         <div class="panel">
@@ -365,7 +390,8 @@
     </section>
 
     <!-- ===== Settings ===== -->
-    <section x-show="!editingId && tab === 'settings'" @input.debounce.300ms="persist()" @change="persist()">
+    <section x-show="!editingId && tab === 'settings'" @input.debounce.300ms="markRatesDirty(); persist()" @change="markRatesDirty(); persist()">
+      <p class="hint">Business details, photos and terms are published together with the price list (Price List → Publish to website).</p>
       <div class="panel">
         <h3>Business details</h3>
         <label class="field"><span>Business name</span><input type="text" x-model="settings.name"></label>
