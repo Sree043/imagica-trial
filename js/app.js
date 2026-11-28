@@ -37,6 +37,9 @@ const REPO = window.IMAGICA_REPO || (() => {
   return m && repo && !repo.includes(".") ? `${m[1]}/${repo}` : "Sree043/imagica-quotes";
 })();
 
+// Where rates.json sits inside that repo (e.g. "quote/rates.json" when the tool lives in a subfolder).
+const RATES_PATH = window.IMAGICA_RATES_PATH || "rates.json";
+
 // Unicode-safe base64 for the GitHub contents API.
 const toBase64 = (text) => {
   const bytes = new TextEncoder().encode(text);
@@ -180,7 +183,7 @@ document.addEventListener("alpine:init", () => {
       if (!token) { this.showTokenHelp = true; return; }
       if (!confirm("Publish this price list and business details to the website? New client quotes and every team device will use them.")) return;
       this.publishing = true;
-      const api = `https://api.github.com/repos/${REPO}/contents/rates.json`;
+      const api = `https://api.github.com/repos/${REPO}/contents/${RATES_PATH}`;
       const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
       try {
         let sha;
