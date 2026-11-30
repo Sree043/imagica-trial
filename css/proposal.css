@@ -267,9 +267,10 @@ a { color: inherit; }
 @media print {
   body { background: #fff; font-size: 11pt; }
   .dock, .back-btn, .scroll-cue { display: none !important; }
-  /* iPhone Safari prints ~1.24× larger than its CSS size (Mac ~1.07×), so keep the cover
-     well under the 271mm page area: 200mm × 1.24 ≈ 248mm. */
-  .cover { height: 200mm; min-height: 0; overflow: hidden; border-radius: 3mm; break-after: page; break-inside: avoid; }
+  /* Phones scale the whole page to fit the paper WIDTH, by an amount that varies by device,
+     so a fixed height (mm) can still overflow. Tie the height to the width instead:
+     A4 content is ~186mm wide, so 1 : 1.38 ≈ 257mm tall — always inside the ~271mm page area. */
+  .cover { height: auto; aspect-ratio: 1 / 1.38; min-height: 0; overflow: hidden; border-radius: 3mm; break-after: page; break-inside: avoid; }
   .cover-frame { inset: 5mm; }
   .cover-logo { width: 50mm; margin-top: 20mm; }
   .cover-text { padding: 0 16mm 18mm; }
