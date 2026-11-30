@@ -275,7 +275,12 @@ a { color: inherit; }
   .cover:not(.has-photo) .cover-shade { background-size: 110mm; }
   .paper { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
   .block { margin-bottom: 9mm; }
-  .section-title { break-after: avoid; }
+  .section-title { break-after: avoid; page-break-after: avoid; }
+  /* Safari/iPhone ignore "keep with next" and split grid cards, so keep each short section
+     in one piece (moved whole to the next page if needed). The coverage plan can be long,
+     so only its events (and the heading with the first event) are kept whole. */
+  .block:not(.coverage), .keep, .event-card { break-inside: avoid; page-break-inside: avoid; }
+  .glance-card, .deliv, .step, .stat { break-inside: avoid; page-break-inside: avoid; }
   .glance-card, .event-card, .deliv, .inv-box, .total-card, .schedule, .cta, .stats, .steps, .gallery, .signoff { break-inside: avoid; }
   .cta { box-shadow: none; }
   .gallery img { height: 60mm; }

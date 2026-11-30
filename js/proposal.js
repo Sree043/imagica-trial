@@ -144,7 +144,8 @@
 
   function coverage(q) {
     if (!q.events.length) return "";
-    const events = q.events.map((e) => `
+    const events = q.events.map((e, n) => `
+      ${n === 0 ? `<div class="keep">${title("Coverage plan")}` : ""}
       <div class="event-card">
         <div class="event-top">
           <div>
@@ -153,8 +154,9 @@
           </div>
         </div>
         <div class="items">${e.items.length ? e.items.map(itemRow).join("") : `<div class="item-detail">Crew to be confirmed</div>`}</div>
-      </div>`).join("");
-    return `<section class="block">${title("Coverage plan")}${events}</section>`;
+      </div>${n === 0 ? "</div>" : ""}`).join("");
+    // The heading sits in one unbreakable box with the first event, so it never ends up alone at a page bottom.
+    return `<section class="block coverage">${events}</section>`;
   }
 
   function deliverables(q) {
