@@ -281,6 +281,22 @@ a { color: inherit; }
      so only its events (and the heading with the first event) are kept whole. */
   .block:not(.coverage), .keep, .event-card { break-inside: avoid; page-break-inside: avoid; }
   .glance-card, .deliv, .step, .stat { break-inside: avoid; page-break-inside: avoid; }
+  /* Fixed A4 layout: the same columns and sizes whichever phone or computer saves the PDF
+     (otherwise an iPhone prints its narrow phone layout onto the A4 page). */
+  .glance { grid-template-columns: repeat(4, 1fr) !important; gap: 3mm; }
+  .deliv-grid { grid-template-columns: 1fr 1fr !important; gap: 3mm; }
+  .steps { grid-template-columns: repeat(4, 1fr) !important; gap: 4mm; }
+  .gallery { grid-template-columns: repeat(3, 1fr) !important; }
+  .gallery.g1 { grid-template-columns: 1fr !important; }
+  .gallery.g2, .gallery.g4 { grid-template-columns: 1fr 1fr !important; }
+  .event-top { flex-direction: row !important; }
+  .letter-body, .prose { font-size: 10.5pt; }
+  .section-title { font-size: 8pt; }
+  .glance-day { font-size: 26pt; }
+  .stat-v { font-size: 22pt; }
+  .total-amount { font-size: 28pt; }
+  .cta-text strong { font-size: 16pt; }
+  .signoff-line { font-size: 18pt; }
   .glance-card, .event-card, .deliv, .inv-box, .total-card, .schedule, .cta, .stats, .steps, .gallery, .signoff { break-inside: avoid; }
   .cta { box-shadow: none; }
   .gallery img { height: 60mm; }
