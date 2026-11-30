@@ -267,11 +267,13 @@ a { color: inherit; }
 @media print {
   body { background: #fff; font-size: 11pt; }
   .dock, .back-btn, .scroll-cue { display: none !important; }
-  .cover { height: 240mm; min-height: 0; overflow: hidden; border-radius: 3mm; break-after: page; break-inside: avoid; }
+  /* iPhone Safari prints ~1.24× larger than its CSS size (Mac ~1.07×), so keep the cover
+     well under the 271mm page area: 200mm × 1.24 ≈ 248mm. */
+  .cover { height: 200mm; min-height: 0; overflow: hidden; border-radius: 3mm; break-after: page; break-inside: avoid; }
   .cover-frame { inset: 5mm; }
-  .cover-logo { width: 58mm; margin-top: 24mm; }
-  .cover-text { padding: 0 18mm 22mm; }
-  .cover-name { font-size: 46pt; }
+  .cover-logo { width: 50mm; margin-top: 20mm; }
+  .cover-text { padding: 0 16mm 18mm; }
+  .cover-name { font-size: 40pt; }
   .cover:not(.has-photo) .cover-shade { background-size: 110mm; }
   .paper { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
   .block { margin-bottom: 9mm; }
