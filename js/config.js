@@ -49,7 +49,7 @@ window.IMAGICA_DEFAULTS = {
     { id: "live", category: "coverage", name: "Live Streaming", price: 10000, standardQty: 0, detail: "HD live stream for guests abroad" },
 
     { id: "full-film", category: "deliverable", name: "Full-Length Film", price: 10000, standardQty: 1, detail: "Edited documentary film of the day" },
-    { id: "highlight", category: "deliverable", name: "Highlight Film", price: 15000, standardQty: 1, detail: "4–6 minute cinematic highlight" },
+    { id: "highlight", category: "deliverable", name: "Highlight Film", price: 15000, standardQty: 1, detail: "2–3 minute cinematic highlight" },
     { id: "frame", category: "deliverable", name: "Photo Frame (12×18)", price: 1500, standardQty: 2, detail: "" },
     { id: "album-50", category: "deliverable", name: "Photo Album – 50 Leaves", price: 20000, standardQty: 1, detail: "Premium lay-flat album" },
     { id: "mini-album", category: "deliverable", name: "Mini Album for Parents", price: 6000, standardQty: 0, detail: "" },
